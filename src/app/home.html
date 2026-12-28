@@ -1,13 +1,14 @@
 <main>
   <header>
     <h1>Л<span>ё</span>хотека</h1>
+    <button appSound></button>
     <button class="names" aria-label="Имена игроков" (click)="names.open()">Имена</button>
-    <button class="dice" (click)="random()">
+    <button class="dice" aria-label="Наугад" (click)="random()">
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <rect x="3" y="3" width="18" height="18" rx="4" />
         <path stroke-width="3" d="M8 8h0M16 16h0M12 12h0" />
       </svg>
-      Наугад
+      <span>Наугад</span>
     </button>
   </header>
   <div class="grid">

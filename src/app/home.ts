@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { PlayerNames } from './player-names';
+import { Sounds, SoundToggle } from './sounds';
 import games from './games.json';
 import { offlineStatus, prepareOffline } from './offline';
 
@@ -14,12 +15,13 @@ try {
 
 @Component({
   selector: 'app-home',
-  imports: [PlayerNames],
+  imports: [PlayerNames, SoundToggle],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
 export class Home {
   private readonly router = inject(Router);
+  private readonly sounds = inject(Sounds);
   readonly games = games;
   readonly offlineStatus = offlineStatus;
   readonly prepareOffline = prepareOffline;
@@ -36,6 +38,7 @@ export class Home {
   }
 
   open(id: string) {
+    this.sounds.play('tap');
     void this.router.navigate(['/', id]);
   }
 
