@@ -7,10 +7,6 @@ main.setup {
 .primary {
   box-shadow: 0 4px color-mix(in srgb, var(--sun), black 29%);
 }
-header button,
-header a {
-  flex-shrink: 0;
-}
 header span,
 h1,
 h2,

@@ -17,7 +17,7 @@ function defaults(id: string) {
     players: id === 'swap' ? 5 : 4,
     seconds: duration[id],
     rounds: 1,
-    sound: false,
+    sound: true,
     buzz: false,
     themes: [] as string[],
     teams: id === 'words' || id === 'forbidden' ? 2 : 0,

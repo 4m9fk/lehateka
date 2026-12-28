@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, ElementRef, OnDestroy, inject, viewChild 
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Countdown } from '../countdown';
 import { Players } from '../player-names';
+import { Sounds, SoundToggle } from '../sounds';
 import { Match } from './match';
 import { Rules } from './rules';
 import { Setup } from './setup';
@@ -24,7 +25,7 @@ type Phase =
 
 @Component({
   selector: 'app-game',
-  imports: [RouterLink, Setup],
+  imports: [RouterLink, Setup, SoundToggle],
   templateUrl: './game.html',
   styleUrls: ['../game.scss', './play.scss'],
   host: {
@@ -38,7 +39,8 @@ export class Game implements OnDestroy {
   private readonly modal = viewChild.required<ElementRef<HTMLDialogElement>>('modal');
   readonly r = new Rules(inject(ActivatedRoute).snapshot.data['game']);
   readonly roster = inject(Players);
-  readonly clock = new Countdown();
+  private readonly sounds = inject(Sounds);
+  readonly clock = new Countdown(this.sounds);
   readonly id = this.r.id;
   readonly image = 'lyokha/' + this.id + '.png';
   phase: Phase = 'setup';
@@ -89,13 +91,15 @@ export class Game implements OnDestroy {
   private go(phase: Phase) {
     this.clock.stop();
     this.phase = phase;
+    if (phase === 'reveal' || phase === 'tally') this.sounds.play('result');
+    else if (phase !== 'setup' && phase !== 'score') this.sounds.play(phase === 'ready' ? 'tap' : 'card');
     this.covered = false;
     this.selection = -1;
     this.last = false;
     this.answers = 0;
     if (this.timed) {
       const prep = phase === 'speed' && this.s.seconds ? this.s.prepare : 0;
-      this.clock.start(this.duration + prep, () => {
+      this.clock.start(this.duration + prep, this.s, () => {
         if (this.phase === 'explain') {
           if (this.id === 'words' && this.s.lastWord) {
             this.last = true;
@@ -124,7 +128,6 @@ export class Game implements OnDestroy {
   start() {
     if (!this.r.ready) return;
     this.r.save();
-    if (this.s.seconds || (this.id === 'choice' && this.s.discussion)) this.clock.prepare(this.s);
     this.m = new Match(this.r);
     this.ready();
   }
@@ -208,6 +211,7 @@ export class Game implements OnDestroy {
   word(action: 'correct' | 'skip' | 'violation') {
     this.clock.tick();
     if (this.phase !== 'explain') return;
+    this.sounds.play(action === 'correct' ? 'correct' : 'skip');
     const penalty = action === 'violation' ? this.s.violation : this.s.penalty;
     this.m.add(action === 'correct' ? 1 : penalty ? -1 : 0);
     if (this.last) this.go('score');
@@ -216,6 +220,7 @@ export class Game implements OnDestroy {
 
   finish(points = 0) {
     if (this.preparation) return;
+    this.sounds.play(this.phase === 'explain' ? 'result' : points ? 'correct' : 'skip');
     this.m.add(points);
     this.go('score');
   }
@@ -229,6 +234,6 @@ export class Game implements OnDestroy {
   }
 
   ngOnDestroy() {
-    this.clock.destroy();
+    this.clock.stop();
   }
 }
