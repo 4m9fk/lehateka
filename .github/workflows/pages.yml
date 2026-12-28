@@ -1,0 +1,26 @@
+name: Import verified sources
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    if: github.event.before == '983716e8421aad266d6e11e58a449fb8a171acca' && github.repository == '4m9fk/lehateka'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Verify the archive and commit its 61 source files
+        run: |
+          echo 'cab576b4fca99447343d6a6b6ab11c28243a06c537bee612e07c95f4c02ab54a  lehateka-import.zip' | sha256sum --check -
+          unzip -nq lehateka-import.zip
+          git add .gitignore README.md angular.json e2e package-lock.json package.json playwright.config.ts public scripts src tsconfig.app.json tsconfig.json tsconfig.spec.json
+          test "$(git diff --cached --name-only --diff-filter=A | wc -l)" -eq 61
+          git rm lehateka-import.zip
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Import Lehoteka application, decks, artwork and tests'
+          git push origin HEAD:master
