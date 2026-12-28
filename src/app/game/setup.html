@@ -1,0 +1,303 @@
+@let r = rules();
+@let s = r.s;
+@let pool = r.pool;
+<div class="cover">
+  <div>
+    <h1>{{ r.game.title }}</h1>
+    <span>{{ r.game.players }} игроков</span>
+  </div>
+  <img alt="" [src]="'lyokha/' + r.id + '.png'" />
+</div>
+<div class="panel">
+  <div class="row">
+    <button class="edit-names" aria-label="Имена игроков" (click)="names.open(s.players)">
+      Игроки <span>Имена ›</span>
+    </button>
+    <div class="step">
+      <button
+        aria-label="Игроки меньше"
+        [disabled]="s.players <= r.min"
+        (click)="r.changePlayers(s.players - 1)"
+      >
+        −
+      </button>
+      <output>{{ s.players }}</output>
+      <button
+        aria-label="Игроки больше"
+        [disabled]="s.players >= r.max"
+        (click)="r.changePlayers(s.players + 1)"
+      >
+        +
+      </button>
+    </div>
+  </div>
+  <label class="row"
+    >Таймер
+    <select #timer (change)="s.seconds = +timer.value">
+      @for (t of times; track t) {
+        <option [value]="t" [selected]="s.seconds === t">
+          {{ t ? (t % 60 ? t + ' сек' : t / 60 + ' мин') : 'Выкл.' }}
+        </option>
+      }
+    </select>
+  </label>
+  @if (r.byScore) {
+    <div class="row">
+      Цель в очках
+      <div class="step">
+        <button aria-label="Цель меньше" [disabled]="s.target <= 1" (click)="s.target = s.target - 1">
+          −
+        </button>
+        <input
+          #goal
+          aria-label="Цель в очках"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          max="100"
+          [value]="s.target"
+          (change)="
+            s.target = goal.validity.valid && goal.value ? +goal.value : 30; goal.value = '' + s.target
+          "
+        />
+        <button aria-label="Цель больше" [disabled]="s.target >= 100" (click)="s.target = s.target + 1">
+          +
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="row">
+      Раунды
+      <div class="step">
+        <button aria-label="Раунды меньше" [disabled]="s.rounds <= 1" (click)="s.rounds = s.rounds - 1">
+          −
+        </button>
+        <output>{{ s.rounds }}</output>
+        <button aria-label="Раунды больше" [disabled]="s.rounds >= 10" (click)="s.rounds = s.rounds + 1">
+          +
+        </button>
+      </div>
+    </div>
+  }
+</div>
+
+<div>
+  <div class="line">
+    Темы
+    <button
+      [disabled]="!pool.length"
+      (click)="preview = 0; cards.showModal()"
+      aria-label="Посмотреть карточки"
+    >
+      Карточек · {{ pool.length }}{{ pool.length < r.total ? ' из ' + r.total : '' }} ›
+    </button>
+  </div>
+  <div class="chips">
+    <button [attr.aria-pressed]="!s.themes.length" (click)="s.themes = []">Все темы</button>
+    @for (theme of r.themes; track theme) {
+      <button [attr.aria-pressed]="s.themes.includes(theme)" (click)="r.toggle(theme)">{{ theme }}</button>
+    }
+  </div>
+</div>
+
+<div class="panel">
+  @switch (r.id) {
+    @case ('swap') {
+      <label class="row"
+        >Кому подменить вопрос
+        <select #swap (change)="s.swaps = +swap.value">
+          <option value="1" [selected]="s.swaps === 1">Одному</option>
+          <option value="2" [disabled]="s.players < 6" [selected]="s.swaps === 2">Двоим</option>
+        </select>
+      </label>
+      @if (s.players < 6) {
+        <p>Две подмены доступны от шести игроков.</p>
+      }
+    }
+    @case ('forbidden') {
+      <label class="row"
+        >Запретов на слово
+        <select #banned (change)="s.banned = +banned.value">
+          @for (n of [1, 2, 3]; track n) {
+            <option [value]="n" [selected]="n === s.banned">{{ n }}</option>
+          }
+        </select>
+      </label>
+    }
+    @case ('words') {
+      <label class="row"
+        >Как победить
+        <select #win (change)="s.byScore = win.value === 'points'">
+          <option value="points" [selected]="s.byScore">По очкам</option>
+          <option value="rounds" [selected]="!s.byScore">По раундам</option>
+        </select>
+      </label>
+    }
+    @case ('time') {
+      <label class="row"
+        >Сколько примеров
+        <select #examples (change)="s.examples = +examples.value">
+          @for (n of [3, 4, 5, 6, 7]; track n) {
+            <option [value]="n" [selected]="n === s.examples">{{ n }}</option>
+          }
+        </select>
+      </label>
+    }
+    @case ('choice') {
+      <label class="row"
+        >Голосование
+        <select #mode (change)="s.secret = mode.value === 'secret'">
+          <option value="gestures" [selected]="!s.secret">Жестами</option>
+          <option value="secret" [selected]="s.secret">Тайное</option>
+        </select>
+      </label>
+      @if (s.seconds) {
+        <p>{{ s.secret ? 'Время на выбор для каждого.' : 'Общее время на выбор.' }}</p>
+      }
+    }
+  }
+  @if (r.supportsTeams) {
+    <label class="row"
+      >{{ r.id === 'croc' ? 'Кто угадывает' : 'Режим' }}
+      <select #teams (change)="r.setTeams(+teams.value)">
+        <option value="0" [selected]="s.teams === 0">{{ r.id === 'croc' ? 'Все' : 'Общий счёт' }}</option>
+        @for (n of r.teamOptions; track n) {
+          <option [value]="n" [selected]="s.teams === n">{{ n }} {{ n < 5 ? 'команды' : 'команд' }}</option>
+        }
+      </select>
+    </label>
+    @if (s.teams) {
+      <details>
+        <summary>Состав команд</summary>
+        @for (t of s.members; track $index; let i = $index) {
+          <label class="row"
+            >{{ roster.label(i + 1) }}
+            <select #member (change)="s.members[i] = +member.value">
+              @for (j of r.teamIds; track j) {
+                <option [value]="j" [selected]="t === j">Команда {{ j + 1 }}</option>
+              }
+            </select>
+          </label>
+        }
+      </details>
+    } @else if (s.players < 4) {
+      <p>Делимся на команды от четырёх игроков.</p>
+    }
+  }
+  @if (r.notice) {
+    <p role="status">{{ r.notice }}</p>
+  }
+</div>
+
+<details class="panel">
+  <summary>Настроить правила</summary>
+  @if (r.id === 'swap') {
+    <label class="row"
+      >Тип ответа
+      <select #answer (change)="s.questionType = answer.value">
+        <option value="number" [selected]="s.questionType === 'number'">Число</option>
+        <option value="free" [selected]="s.questionType === 'free'">Свободный</option>
+        <option value="all" [selected]="s.questionType === 'all'">Смешанный</option>
+      </select>
+    </label>
+  }
+  @if (r.id === 'croc') {
+    <label class="row"
+      >Задания
+      <select #actions (change)="s.actionType = actions.value">
+        <option value="word" [selected]="s.actionType === 'word'">Слова</option>
+        <option value="phrase" [selected]="s.actionType === 'phrase'">Фразы</option>
+        <option value="all" [selected]="s.actionType === 'all'">Всё</option>
+      </select>
+    </label>
+    <label class="row"
+      >Замен до показа
+      <select #replace (change)="s.replacements = +replace.value">
+        @for (n of [0, 1, 2]; track n) {
+          <option [value]="n" [selected]="s.replacements === n">{{ n }}</option>
+        }
+      </select>
+    </label>
+  }
+  @if (r.id === 'words' || r.id === 'croc') {
+    <label class="row"
+      >Сложность
+      <select #difficulty (change)="s.difficulty = +difficulty.value">
+        @for (text of ['Любая', 'Лёгкая', 'Средняя', 'Сложная']; track text; let i = $index) {
+          <option [value]="i" [selected]="s.difficulty === i">{{ text }}</option>
+        }
+      </select>
+    </label>
+  }
+  @if (r.id === 'time' && s.seconds) {
+    <label class="row"
+      >Подготовка
+      <select #prep (change)="s.prepare = +prep.value">
+        @for (n of [0, 3, 5]; track n) {
+          <option [value]="n" [selected]="s.prepare === n">{{ n ? n + ' сек' : 'Без паузы' }}</option>
+        }
+      </select>
+    </label>
+  }
+  @if (r.id === 'choice') {
+    <label class="row"
+      >Обсуждение
+      <select #discussion (change)="s.discussion = +discussion.value">
+        @for (n of [0, 30, 60]; track n) {
+          <option [value]="n" [selected]="s.discussion === n">{{ n ? n + ' сек' : 'Без таймера' }}</option>
+        }
+      </select>
+    </label>
+  }
+  @for (option of options; track option.key) {
+    @if (option.show) {
+      <label class="row"
+        >{{ option.label }}
+        <input
+          #input
+          type="checkbox"
+          class="toggle"
+          [disabled]="!!option.disabled"
+          [checked]="s[option.key] && !option.disabled"
+          (change)="s[option.key] = input.checked"
+        />
+      </label>
+    }
+  }
+  <button class="secondary" (click)="r.reset()">Сбросить настройки</button>
+</details>
+<footer>
+  @if (!pool.length) {
+    <p role="alert">Для этих условий нет карточек. Смените темы или правила.</p>
+  } @else if (!r.ready) {
+    <p role="alert">В каждой команде должно быть хотя бы двое. Измените состав.</p>
+  } @else {
+    <p class="hint">{{ r.summary }}</p>
+  }
+  <button class="primary" [disabled]="!r.ready" (click)="names.open(s.players, r.id, s.members)">
+    К составу игроков →
+  </button>
+</footer>
+
+<app-player-names #names (start)="start.emit()" />
+<dialog #cards aria-labelledby="preview-title">
+  <h2 id="preview-title">Карточки</h2>
+  @if (pool[preview]; as card) {
+    <section aria-live="polite">
+      <small>{{ card.theme }} · {{ preview + 1 }} из {{ pool.length }}</small>
+      <strong>{{ card.text }}</strong>
+      @if (card.alternative) {
+        <small>{{ r.id === 'swap' ? 'Подмена' : 'или' }}</small
+        ><strong>{{ card.alternative }}</strong>
+      }
+      @if (card.banned) {
+        <p>Нельзя говорить «{{ card.banned.slice(0, s.banned).join('», «') }}»</p>
+      }
+      @if (card.difficulty) {
+        <p>Сложность {{ card.difficulty }} из 3</p>
+      }
+    </section>
+  }
+  <button class="primary" (click)="preview = (preview + 1) % pool.length">Следующая карточка</button>
+  <form method="dialog"><button class="secondary">К настройкам</button></form>
+</dialog>

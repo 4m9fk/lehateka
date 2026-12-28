@@ -1,0 +1,62 @@
+<main>
+  <header>
+    <h1>Л<span>ё</span>хотека</h1>
+    <button class="names" aria-label="Имена игроков" (click)="names.open()">Имена</button>
+    <button class="dice" (click)="random()">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="4" />
+        <path stroke-width="3" d="M8 8h0M16 16h0M12 12h0" />
+      </svg>
+      Наугад
+    </button>
+  </header>
+  <div class="grid">
+    @for (game of games; track game.id) {
+      <button
+        class="tile"
+        [style.--color]="game.color"
+        [attr.data-game]="game.id"
+        [attr.aria-label]="game.title + ', ' + game.players + ' игроков'"
+        (click)="open(game.id)"
+      >
+        <img alt="" [src]="'lyokha/' + game.id + '.png'" />
+        <span class="meta">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M2 20v-1a7 6 0 0 1 14 0v1M16 5q6 3 0 6M18 14q4 1 4 6" />
+          </svg>
+          {{ game.players }}
+        </span>
+        <strong>{{ game.title }}</strong>
+        @if (game.id === 'spy') {
+          <span class="go">Настроить →</span>
+        }
+      </button>
+    }
+  </div>
+  <footer>
+    <div role="status">
+      @switch (offlineStatus()) {
+        @case ('loading') {
+          Готовим игру к работе без интернета…
+        }
+        @case ('ready') {
+          Готово к игре без интернета
+        }
+        @case ('unsupported') {
+          Офлайн-режим недоступен в этом браузере
+        }
+        @case ('failed') {
+          Не удалось сохранить игру на устройстве.
+          <button (click)="prepareOffline()">Повторить загрузку</button>
+        }
+      }
+    </div>
+    <label
+      ><input #motion type="checkbox" [checked]="reduceMotion" (change)="setMotion(motion.checked)" />Без
+      анимаций</label
+    >
+  </footer>
+</main>
+
+<app-player-names #names />

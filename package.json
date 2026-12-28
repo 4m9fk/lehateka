@@ -1,0 +1,32 @@
+{
+  "name": "game-pack",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "ng serve",
+    "build": "ng build && node scripts/offline.mjs",
+    "test": "npm run test:unit && npm run test:offline",
+    "preview": "vite preview --outDir dist/lehoteka/browser --host 127.0.0.1 --port 4183 --strictPort",
+    "test:unit": "ng test --watch=false",
+    "test:offline": "npm run build && playwright test"
+  },
+  "dependencies": {
+    "@angular/common": "22.2.6",
+    "@angular/compiler": "22.2.6",
+    "@angular/core": "22.2.6",
+    "@angular/platform-browser": "22.2.6",
+    "@angular/router": "22.2.6",
+    "rxjs": "7.8.2",
+    "tslib": "2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "22.2.7",
+    "@angular/cli": "22.2.7",
+    "@angular/compiler-cli": "22.2.6",
+    "@playwright/test": "1.62.1",
+    "jsdom": "30.0.1",
+    "typescript": "6.0.3",
+    "vite": "8.1.5",
+    "vitest": "4.1.11"
+  }
+}

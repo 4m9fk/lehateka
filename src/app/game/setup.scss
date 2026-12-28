@@ -1,0 +1,84 @@
+:host {
+  display: contents;
+}
+.cover > div {
+  max-width: 66%;
+}
+.cover h1 {
+  font-size: clamp(23px, 7.8cqw, 35px);
+}
+.cover img {
+  max-width: 36%;
+  object-fit: contain;
+}
+.cover span {
+  margin-top: 7px;
+}
+.row {
+  overflow-wrap: anywhere;
+  min-height: 52px;
+}
+select {
+  max-width: 56%;
+  padding: 8px;
+  min-height: 44px;
+  border: none;
+  background: #ffffff10;
+  border-radius: 12px;
+  color: var(--sun);
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+option {
+  color: var(--ink);
+  background: white;
+}
+.chips {
+  gap: 6px;
+}
+.chips button {
+  padding: 0 10px;
+}
+.line button {
+  padding: 0 5px;
+}
+footer {
+  padding-bottom: 4px;
+}
+[role='alert'] {
+  color: var(--pink);
+}
+dialog {
+  text-align: center;
+}
+section {
+  border-radius: 20px;
+  padding: 18px 12px;
+  background: var(--soft);
+  margin: 18px 0 8px;
+}
+section strong {
+  display: block;
+  margin: 10px 0;
+  font-size: 22px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+section small {
+  color: var(--sun);
+}
+
+.step input {
+  width: 64px;
+  background: none;
+  color: inherit;
+  text-align: center;
+  border: 0;
+  font: inherit;
+  appearance: textfield;
+  min-height: 44px;
+}
+.step input::-webkit-inner-spin-button {
+  appearance: none;
+}

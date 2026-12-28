@@ -1,0 +1,450 @@
+<main [class.setup]="phase === 'setup'" [style.--sun]="r.game.color">
+  <header>
+    @if (phase === 'setup' || (isResult && m.finished)) {
+      <a routerLink="/" aria-label="В каталог">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
+      </a>
+    } @else {
+      <button (click)="show('exit')" aria-label="Завершить партию">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6" /></svg>
+      </button>
+    }
+    <span #heading tabindex="-1">
+      @if (phase === 'setup') {
+        Лёхотека
+      } @else if (isResult && m.finished) {
+        Итоги
+      } @else {
+        Раунд {{ m.round }} {{ r.byScore ? '· цель ' + s.target : 'из ' + s.rounds }}
+      }
+    </span>
+    <button aria-label="Как играть?" (click)="show('rules')">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17h.01" />
+      </svg>
+    </button>
+  </header>
+  @if (phase === 'setup') {
+    <app-setup [rules]="r" (start)="start()" />
+  } @else {
+    @let card = m.card;
+    @let player = roster.label(m.player);
+    @if (phase === 'ready' || covered) {
+      @if (m.shared) {
+        <div class="progress" aria-hidden="true">
+          @for (n of m.players; track n) {
+            <span [class.done]="n < m.player" [class.now]="n === m.player"></span>
+          }
+        </div>
+      }
+      <div class="stage">
+        <h1>{{ covered ? 'Продолжить ход' : m.shared ? 'Передай телефон' : 'Чей ход?' }}</h1>
+        @if (s.teams) {
+          <div class="tip">
+            <small>{{ teamLabel(m.group) }}</small
+            >{{ labels(m.groups[m.group]) }}
+          </div>
+        }
+        <button class="poster pass" (click)="begin()">
+          <small>{{ m.shared ? 'Секретная карточка' : r.game.title }}</small>
+          <img alt="" [src]="m.shared ? 'lyokha/host.png' : image" />
+          <b>{{ roster.label(m.player, m.shared && !covered ? 'Игроку № ' + m.player : player) }}</b>
+          <span class="primary">{{
+            covered
+              ? 'Открыть снова'
+              : id === 'swap'
+                ? 'Показать вопрос'
+                : id === 'choice'
+                  ? 'Показать варианты'
+                  : id === 'croc'
+                    ? 'Посмотреть задание'
+                    : 'Начать ход'
+          }}</span>
+        </button>
+      </div>
+      <footer>
+        @if (id === 'swap') {
+          <p>Прочитай вопрос про себя и ответь вслух. Сам вопрос не называй.</p>
+        } @else if (id === 'choice') {
+          <p>Выбери один вариант. Никто не увидит твой голос.</p>
+        } @else if (id === 'croc') {
+          <p>
+            Задание видит только ведущий. Угадывают {{ s.teams ? 'товарищи по команде' : 'все остальные' }}.
+          </p>
+        } @else if (id === 'time') {
+          <p>
+            Нужно назвать {{ s.examples }} {{ s.examples < 5 ? 'примера' : 'примеров' }}. Остальные проверяют
+            ответы.
+          </p>
+        } @else {
+          <p>
+            Объясняй слова {{ s.teams ? 'своей команде' : 'остальным' }}. Однокоренные подсказки запрещены.
+          </p>
+        }
+      </footer>
+    } @else {
+      @if (timed && (id !== 'choice' || duration)) {
+        <div class="timer" [class.expired]="duration && !clock.seconds()">
+          <small aria-live="polite">
+            {{
+              !duration
+                ? 'Без таймера'
+                : preparation
+                  ? 'Подготовка'
+                  : !clock.seconds()
+                    ? 'Время вышло'
+                    : phase === 'discussion' || phase === 'tally'
+                      ? 'Обсуждение'
+                      : 'Осталось'
+            }}
+          </small>
+          <b role="timer">{{ !duration ? '∞' : preparation || clock.time }}</b>
+          @if (duration) {
+            <i [style.width.%]="preparation ? 100 : (100 * clock.seconds()) / duration"></i>
+          }
+        </div>
+      }
+      @switch (phase) {
+        @case ('question') {
+          <div class="stage">
+            <h2>{{ player }}</h2>
+            <div class="poster center">
+              <small>{{ card.type === 'number' ? 'Ответь числом' : 'Ответь вслух' }}</small>
+              <h1>{{ m.changed.includes(m.player) ? card.alternative : card.text }}</h1>
+            </div>
+            @if (s.warn && m.changed.includes(m.player)) {
+              <div class="tip">У тебя подмена. Постарайся не выдать себя.</div>
+            }
+            <p>Другие должны услышать только ответ.</p>
+          </div>
+          <footer>
+            <button class="primary" (click)="pass()">
+              {{ m.player === s.players ? 'Скрыть и начать обсуждение' : 'Скрыть и передать' }}
+            </button>
+          </footer>
+        }
+        @case ('discussion') {
+          <div class="stage">
+            <img class="host" [src]="image" alt="" />
+            <div class="poster center">
+              <small>Общий вопрос</small>
+              <h1>{{ card.text }}</h1>
+            </div>
+            @if (s.revealBoth) {
+              <div class="tip"><small>Подмена</small>{{ card.alternative }}</div>
+            }
+            <p>
+              Вспомните ответы.
+              {{
+                s.swaps === 1 ? 'Кто отвечал на другой вопрос?' : 'У каких двух игроков был другой вопрос?'
+              }}
+            </p>
+          </div>
+          <footer><button class="primary" (click)="vote()">Перейти к голосованию</button></footer>
+        }
+        @case ('vote') {
+          <div class="stage">
+            <h1>У кого подмена?</h1>
+            <p>
+              На счёт «три» каждый называет {{ s.swaps === 1 ? 'одно имя' : 'два имени' }}. Отметьте
+              {{ s.swaps === 1 ? 'лидера' : 'двоих лидеров' }} по числу голосов. При равенстве переголосуйте
+              между ними.
+            </p>
+            <div class="players">
+              @for (n of m.players; track n) {
+                <button
+                  [class.named]="roster.names()[n - 1]"
+                  [attr.aria-label]="roster.label(n)"
+                  [attr.aria-pressed]="m.suspects.includes(n)"
+                  (click)="m.suspect(n)"
+                >
+                  {{ roster.label(n, '' + n) }}
+                </button>
+              }
+            </div>
+          </div>
+          <footer>
+            <button class="primary" [disabled]="m.suspects.length !== s.swaps" (click)="reveal()">
+              Подтвердить выбор
+            </button>
+          </footer>
+        }
+        @case ('reveal') {
+          <div class="stage">
+            <img class="host" [src]="image" alt="" />
+            <h1>{{ m.found ? 'Подмена раскрыта!' : 'Подмена удалась!' }}</h1>
+            <div class="tip"><small>У кого была подмена</small>{{ labels(m.changed) }}</div>
+            <div class="poster center">
+              <small>Подмена</small>
+              <h2>{{ card.alternative }}</h2>
+            </div>
+            <p>Общий вопрос — «{{ card.text }}»</p>
+            @if (!m.found) {
+              <p>Ваш выбор — {{ labels(m.suspects) }}</p>
+            }
+          </div>
+        }
+        @case ('choice') {
+          <div class="stage">
+            @if (s.secret) {
+              <h2>{{ player }}</h2>
+            } @else {
+              <img class="host" [src]="image" alt="" />
+            }
+            <h1>Что выберешь?</h1>
+            @for (text of [card.text, card.alternative]; track $index; let i = $index) {
+              @if (s.secret) {
+                <button class="option" [attr.aria-pressed]="selection === i" (click)="selection = i">
+                  <b>{{ i ? 'Б' : 'А' }}</b
+                  >{{ text }}
+                </button>
+              } @else {
+                <div class="option">
+                  <b>{{ i ? 'Б' : 'А' }}</b
+                  >{{ text }}
+                </div>
+              }
+            }
+            <p>
+              {{
+                s.secret
+                  ? 'Голос скроется после подтверждения.'
+                  : 'На счёт «три» покажите один палец за А или два за Б.'
+              }}
+            </p>
+          </div>
+          <footer>
+            @if (s.secret) {
+              <button class="primary" [disabled]="selection < 0" (click)="pass()">
+                Подтвердить и скрыть
+              </button>
+            } @else {
+              <button class="primary" (click)="count()">Подсчитать голоса</button>
+            }
+          </footer>
+        }
+        @case ('count') {
+          <div class="stage">
+            <h1>Сколько за А?</h1>
+            <div class="option"><b>А</b>{{ card.text }}</div>
+            <div class="players counts">
+              @for (n of [0, ...m.players]; track n) {
+                <button [attr.aria-pressed]="selection === n" (click)="selection = n">{{ n }}</button>
+              }
+            </div>
+            @if (selection >= 0) {
+              <p>За Б — {{ s.players - selection }}</p>
+            }
+          </div>
+          <footer>
+            <button class="primary" [disabled]="selection < 0" (click)="tally()">Показать итог</button>
+          </footer>
+        }
+        @case ('tally') {
+          <div class="stage">
+            <img class="host" [src]="image" alt="" />
+            <h1>{{ m.winner === -1 ? 'Ничья!' : m.winner === 0 ? 'Выбрали А!' : 'Выбрали Б!' }}</h1>
+            @for (text of [card.text, card.alternative]; track $index; let i = $index) {
+              @if (!s.secret || !s.hideVotes || m.winner === i || m.winner === -1) {
+                <div class="option" [class.winner]="m.winner === i">
+                  <b>{{ i ? 'Б' : 'А' }}</b
+                  >{{ text }}
+                  @if (!s.secret || !s.hideVotes) {
+                    <strong>{{ m.votes[i] }}</strong>
+                  }
+                </div>
+              }
+            }
+            <p>Обсудите, почему вы сделали такой выбор.</p>
+          </div>
+        }
+        @case ('explain') {
+          <div class="stage">
+            <div class="who">{{ s.teams ? teamLabel(m.group) + ' · ' : '' }}{{ player }}</div>
+            <div class="poster center">
+              <small>{{ last ? 'Последняя попытка' : card.theme }}</small>
+              <h1>{{ card.text }}</h1>
+              @if (card.banned) {
+                <div class="banned">
+                  <small>Нельзя говорить</small>
+                  @for (word of card.banned.slice(0, s.banned); track word) {
+                    <span>{{ word }}</span>
+                  }
+                </div>
+              }
+            </div>
+            <div class="tip"><small>За ход</small>{{ m.points > 0 ? '+' : '' }}{{ m.points }}</div>
+          </div>
+          <footer>
+            <button class="primary" (click)="word('correct')">Угадали +1</button>
+            <div class="actions">
+              <button class="secondary" (click)="word('skip')">Пропуск{{ s.penalty ? ' −1' : '' }}</button>
+              @if (id === 'forbidden') {
+                <button class="secondary" (click)="word('violation')">
+                  Нарушение{{ s.violation ? ' −1' : '' }}
+                </button>
+              }
+            </div>
+            <button (click)="finish()">Завершить ход</button>
+          </footer>
+        }
+        @case ('task') {
+          <div class="stage">
+            <h2>{{ player }}</h2>
+            <div class="poster center">
+              <small>Покажи без слов</small>
+              <h1>{{ card.text }}</h1>
+            </div>
+            <p>Запомни задание. После нажатия оно скроется.</p>
+          </div>
+          <footer>
+            @if (m.replacements) {
+              <button class="secondary" (click)="m.replace()">Заменить · {{ m.replacements }}</button>
+            }
+            <button class="primary" (click)="showTask()">Начать показ</button>
+          </footer>
+        }
+        @case ('show') {
+          <div class="stage">
+            <img class="host large" [src]="image" alt="" />
+            <h1>{{ duration && !clock.seconds() ? 'Успели угадать?' : 'Только жестами!' }}</h1>
+            <h2>{{ player }}</h2>
+            <p>{{ s.teams ? 'Угадывает команда ' + (m.group + 1) : 'Угадывают все, кроме ведущего.' }}</p>
+          </div>
+          <footer>
+            <button class="primary" (click)="finish(1)">Угадали +1</button>
+            <button class="secondary" (click)="finish()">Не угадали</button>
+          </footer>
+        }
+        @case ('speed') {
+          <div class="stage">
+            <h2>{{ player }}</h2>
+            <div class="poster center">
+              <small>{{ r.challenge }}</small>
+              <h1>{{ card.text }}</h1>
+            </div>
+            @if (preparation) {
+              <h2>Приготовься…</h2>
+            } @else if (s.perAnswer) {
+              <p>Сколько ответов засчитали?</p>
+              <div class="step">
+                <button aria-label="Ответов меньше" [disabled]="!answers" (click)="answers = answers - 1">
+                  −
+                </button>
+                <output>{{ answers }}</output>
+                <button
+                  aria-label="Ответов больше"
+                  [disabled]="answers === s.examples"
+                  (click)="answers = answers + 1"
+                >
+                  +
+                </button>
+              </div>
+            } @else {
+              <p>Очко за все примеры. Повторы не считаются.</p>
+            }
+          </div>
+          <footer>
+            @if (s.perAnswer) {
+              <button class="primary" [disabled]="!!preparation" (click)="finish(answers)">
+                Засчитать · {{ answers }}
+              </button>
+            } @else {
+              <button class="primary" [disabled]="!!preparation" (click)="finish(1)">Успел +1</button>
+              <button class="secondary" [disabled]="!!preparation" (click)="finish()">Не успел</button>
+            }
+          </footer>
+        }
+        @case ('score') {
+          <div class="stage">
+            <img class="host" [src]="image" alt="" />
+            <h1>{{ scoreTitle }}</h1>
+            <p>{{ player }} · за ход {{ m.points > 0 ? '+' : '' }}{{ m.points }}</p>
+            @if (id === 'croc') {
+              <div class="tip"><small>Задание</small>{{ card.text }}</div>
+            }
+            <div class="panel board">
+              @for (score of m.scores; track $index; let i = $index) {
+                <div class="row" [class.leading]="m.finished && m.leaders.includes(i)">
+                  {{ teamLabel(i) }}<b>{{ score }}</b>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      }
+      @if (isResult) {
+        <footer>
+          @if (m.finished) {
+            <button class="secondary" (click)="setup()">Изменить настройки</button>
+          }
+          <button class="primary" (click)="next()">
+            {{
+              m.finished ? 'Ещё раз' : m.group === m.groups.length - 1 ? 'Следующий раунд' : 'Следующий ход'
+            }}
+          </button>
+        </footer>
+      }
+    }
+  }
+</main>
+<dialog #modal aria-labelledby="modal-title">
+  @if (popup === 'exit') {
+    <h2 id="modal-title">Завершить партию?</h2>
+    <p>Текущий результат будет потерян. Настройки останутся.</p>
+    <button class="primary" (click)="setup()">Завершить</button>
+  } @else {
+    <h2 id="modal-title">{{ r.game.title }}</h2>
+    <p>{{ r.game.rules }}</p>
+    @switch (id) {
+      @case ('swap') {
+        <p>
+          После обсуждения выберите {{ s.swaps === 1 ? 'одного подозреваемого' : 'двоих подозреваемых' }}.
+          Чтобы победить, найдите всех, кому подменили вопрос.
+        </p>
+      }
+      @case ('choice') {
+        <p>
+          {{
+            s.secret
+              ? 'Передавайте телефон по кругу. В результате не будет имён.'
+              : 'На счёт «три» покажите один палец за А или два за Б. Введите число голосов за А.'
+          }}
+        </p>
+        @if (s.seconds) {
+          <p>Таймер подаёт сигнал. После него можно подтвердить выбор.</p>
+        }
+      }
+      @case ('time') {
+        <p>Задание на ход — «{{ r.challenge }}». Побеждает игрок с наибольшим счётом.</p>
+      }
+      @case ('croc') {
+        <p>
+          {{
+            s.teams
+              ? 'Угадывает только команда ведущего. За успех она получает очко.'
+              : 'Угадывают все, кроме ведущего. За успех ведущий получает очко.'
+          }}
+          Побеждает тот, у кого больше очков.
+        </p>
+      }
+      @default {
+        <p>
+          Угаданное слово даёт одно очко.
+          {{
+            s.teams
+              ? 'В каждой команде объясняющий меняется каждый раунд.'
+              : 'Каждый объясняет один раз за раунд.'
+          }}
+        </p>
+        @if (r.byScore) {
+          <p>После достижения цели доиграйте раунд до конца.</p>
+        }
+      }
+    }
+    <p>{{ r.summary }}</p>
+  }
+  <form method="dialog">
+    <button class="secondary">{{ popup === 'exit' ? 'Продолжить игру' : 'Понятно' }}</button>
+  </form>
+</dialog>

@@ -1,0 +1,44 @@
+<dialog #dialog aria-labelledby="names-title" (close)="draft = []">
+  <header>
+    @if (game) {
+      <img [src]="'lyokha/' + game + '.png'" alt="" />
+    }
+    <h2 id="names-title" tabindex="-1" autofocus>{{ game ? 'Кто играет?' : 'Имена игроков' }}</h2>
+  </header>
+  @let play = game === 'spy' ? 'Начать раздачу' : 'Начать игру';
+  @if (temporary) {
+    <p role="alert">Браузер не сохранил имена. Они доступны во всех играх до перезагрузки страницы.</p>
+    <button class="primary" (click)="done()">{{ game ? play : 'Понятно' }}</button>
+  } @else {
+    <p>Имена сохранятся для всех игр. Оставьте поле пустым, чтобы играть по номеру.</p>
+    <form (submit)="$event.preventDefault(); save()">
+      <div class="fields">
+        @for (name of draft; track $index; let i = $index) {
+          <label>
+            {{ i + 1 }}
+            <input
+              #input
+              type="text"
+              [value]="name"
+              maxlength="24"
+              autocomplete="off"
+              [attr.aria-label]="'Имя игрока № ' + (i + 1)"
+              [attr.aria-describedby]="teams.length ? 'team-' + i : null"
+              [placeholder]="'Игрок № ' + (i + 1)"
+              (input)="draft[i] = input.value"
+            />
+            @if (teams.length) {
+              <span [id]="'team-' + i">Команда {{ teams[i] + 1 }}</span>
+            }
+          </label>
+        }
+      </div>
+      <footer>
+        <button type="button" class="secondary" (click)="dialog.close()">
+          {{ game ? 'Назад' : 'Отмена' }}
+        </button>
+        <button type="submit" class="primary">{{ game ? play : 'Сохранить' }}</button>
+      </footer>
+    </form>
+  }
+</dialog>

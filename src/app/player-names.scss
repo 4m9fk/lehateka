@@ -1,0 +1,64 @@
+header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+img {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+.fields {
+  max-height: 45svh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 5px;
+}
+@media (max-height: 660px) {
+  img {
+    width: 44px;
+    height: 44px;
+  }
+  .fields {
+    max-height: 40svh;
+  }
+}
+label {
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr) auto;
+  align-items: center;
+  font-weight: 800;
+  color: var(--sun);
+}
+label span {
+  margin-left: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+label + label {
+  margin-top: 8px;
+}
+input {
+  min-width: 0;
+  padding: 12px;
+  background: var(--soft);
+  color: white;
+  border-radius: 12px;
+  border: 0;
+  font: inherit;
+  font-size: 16px;
+}
+input::placeholder {
+  color: var(--muted);
+  font-weight: 450;
+}
+footer {
+  display: flex;
+  gap: 8px;
+}
+footer .secondary {
+  width: 40%;
+}
+footer button {
+  padding: 10px 6px;
+}
