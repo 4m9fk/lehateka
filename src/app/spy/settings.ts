@@ -15,7 +15,7 @@ export const defaults = {
   hint: false,
   list: true,
   guess: true,
-  sound: false,
+  sound: true,
   buzz: false,
 };
 export type Settings = typeof defaults;

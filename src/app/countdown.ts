@@ -1,31 +1,22 @@
 import { signal } from '@angular/core';
+import { Sounds } from './sounds';
 
 export class Countdown {
   readonly seconds = signal(0);
   private deadline = 0;
   private timer?: number;
-  private audio?: AudioContext;
   private sound = false;
   private buzz = false;
   private onEnd?: () => void;
 
-  prepare({ sound, buzz }: { sound: boolean; buzz: boolean }) {
-    this.buzz = buzz;
-    this.sound = sound;
-    if (sound && window.AudioContext) {
-      try {
-        this.audio ??= new AudioContext();
-        void this.audio.resume().catch(() => {});
-      } catch {
-        // Визуальный сигнал работает и при запрете звука браузером.
-      }
-    }
-  }
+  constructor(private readonly sounds: Sounds) {}
 
-  start(duration: number, onEnd?: () => void) {
+  start(duration: number, settings: { sound: boolean; buzz: boolean }, onEnd?: () => void) {
     this.stop();
     this.seconds.set(duration);
     if (!duration) return;
+    this.sound = settings.sound;
+    this.buzz = settings.buzz;
     this.onEnd = onEnd;
     this.deadline = Date.now() + duration * 1000;
     this.timer = window.setInterval(() => this.tick(), 1000);
@@ -45,25 +36,12 @@ export class Countdown {
     this.stop();
     end?.();
     if (this.buzz) navigator.vibrate?.(200);
-    if (this.sound && this.audio?.state === 'running') {
-      const tone = this.audio.createOscillator();
-      const gain = this.audio.createGain();
-      gain.gain.value = 0.12;
-      gain.gain.exponentialRampToValueAtTime(0.001, this.audio.currentTime + 0.45);
-      tone.connect(gain).connect(this.audio.destination);
-      tone.start();
-      tone.stop(this.audio.currentTime + 0.5);
-    }
+    if (this.sound) this.sounds.play('timer');
   }
 
   stop() {
     window.clearInterval(this.timer);
     this.timer = undefined;
     this.onEnd = undefined;
-  }
-
-  destroy() {
-    this.stop();
-    void this.audio?.close();
   }
 }

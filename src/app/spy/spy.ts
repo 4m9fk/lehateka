@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { defaults, loadSettings, saveSettings, steps, themes } from './settings';
 import { PlayerNames, Players } from '../player-names';
 import { Countdown } from '../countdown';
+import { Sounds, SoundToggle } from '../sounds';
 import places from './places.json';
 
 type Phase = 'setup' | 'pass' | 'reveal' | 'discuss' | 'vote' | 'attempt' | 'answer' | 'result';
@@ -10,7 +11,7 @@ type Popup = 'help' | 'exit' | 'places' | 'draw';
 
 @Component({
   selector: 'app-spy',
-  imports: [RouterLink, PlayerNames],
+  imports: [RouterLink, PlayerNames, SoundToggle],
   templateUrl: './spy.html',
   styleUrl: '../game.scss',
   host: {
@@ -46,7 +47,8 @@ export class Spy implements OnDestroy {
   location = '';
   private used: string[] = [];
 
-  readonly clock = new Countdown();
+  private readonly sounds = inject(Sounds);
+  readonly clock = new Countdown(this.sounds);
 
   ballot: 'first' | 'tie' | 'retry' = 'first';
   candidates: number[] = [];
@@ -97,7 +99,6 @@ export class Spy implements OnDestroy {
 
   start() {
     if (this.pool.length < 2) return;
-    if (this.settings.minutes) this.clock.prepare(this.settings);
     saveSettings(this.settings);
     this.players = Array.from({ length: this.settings.players }, (_, i) => i + 1);
     this.used = [];
@@ -114,10 +115,12 @@ export class Spy implements OnDestroy {
     this.used.push(this.location);
     this.spy = 1 + Math.floor(Math.random() * this.players.length);
     this.player = 1;
+    this.sounds.play('tap');
     this.go('pass');
   }
 
   reveal() {
+    this.sounds.play('card');
     this.go('reveal');
   }
 
@@ -126,13 +129,14 @@ export class Spy implements OnDestroy {
   }
 
   hide() {
+    this.sounds.play('tap');
     if (this.player < this.players.length) {
       this.player++;
       this.go('pass');
       return;
     }
     this.go('discuss');
-    this.clock.start(this.settings.minutes * 60);
+    this.clock.start(this.settings.minutes * 60, this.settings);
   }
 
   visibilityChanged() {
@@ -141,6 +145,7 @@ export class Spy implements OnDestroy {
   }
 
   vote(ballot: 'first' | 'tie' | 'retry') {
+    this.sounds.play('card');
     this.ballot = ballot;
     this.candidates =
       ballot === 'retry' ? this.players.filter((n) => this.selected.includes(n)) : this.players;
@@ -166,6 +171,7 @@ export class Spy implements OnDestroy {
   }
 
   finish(spyWins: boolean, reason: string) {
+    this.sounds.play('result');
     this.dialog().nativeElement.close();
     this.spyWins = spyWins;
     this.reason = reason;
@@ -173,6 +179,6 @@ export class Spy implements OnDestroy {
   }
 
   ngOnDestroy() {
-    this.clock.destroy();
+    this.clock.stop();
   }
 }

@@ -21,6 +21,9 @@ header a,
   width: 44px;
   border-radius: 50%;
 }
+header > :is(button, a) {
+  flex-shrink: 0;
+}
 .panel {
   padding: 4px 14px;
   background: var(--soft);
@@ -382,6 +385,8 @@ dialog ul li {
   padding-bottom: 12px;
 }
 header span {
+  flex: 1;
+  min-width: 0;
   text-align: center;
 }
 .hint {
