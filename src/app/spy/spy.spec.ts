@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaults, loadSettings, saveSettings } from './settings';
 import { Spy } from './spy';
+import { Sounds } from '../sounds';
 
 describe('Кто шпион?', () => {
   let fixture: ComponentFixture<Spy>;
@@ -157,8 +158,17 @@ describe('Кто шпион?', () => {
     expect(text()).toContain('Победил шпион!');
   });
 
+  it('открывает и закрывает все роли с одинаковыми звуками', () => {
+    const sound = vi.spyOn(TestBed.inject(Sounds), 'play');
+    game.start();
+    sound.mockClear();
+    handOut();
+    expect(sound.mock.calls).toEqual(game.players.flatMap(() => [['card'], ['tap']]));
+  });
+
   it('после блокировки сверяет таймер с часами и останавливается на нуле', () => {
     vi.useFakeTimers();
+    const sound = vi.spyOn(TestBed.inject(Sounds), 'play');
     game.settings.minutes = 1;
     game.start();
     handOut();
@@ -170,6 +180,7 @@ describe('Кто шпион?', () => {
     fixture.detectChanges();
     expect(game.clock.time).toBe('00:00');
     expect(text()).toContain('Время вышло');
+    expect(sound).toHaveBeenLastCalledWith('timer');
     expect(vi.getTimerCount()).toBe(0);
   });
 
