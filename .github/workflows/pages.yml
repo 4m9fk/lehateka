@@ -1,26 +1,42 @@
-name: Import verified sources
+name: GitHub Pages
 
 on:
   push:
-    branches: [master]
+    branches: [main, master]
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  import:
-    if: github.event.before == '983716e8421aad266d6e11e58a449fb8a171acca' && github.repository == '4m9fk/lehateka'
+  build:
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Verify the archive and commit its 61 source files
-        run: |
-          echo 'cab576b4fca99447343d6a6b6ab11c28243a06c537bee612e07c95f4c02ab54a  lehateka-import.zip' | sha256sum --check -
-          unzip -nq lehateka-import.zip
-          git add .gitignore README.md angular.json e2e package-lock.json package.json playwright.config.ts public scripts src tsconfig.app.json tsconfig.json tsconfig.spec.json
-          test "$(git diff --cached --name-only --diff-filter=A | wc -l)" -eq 61
-          git rm lehateka-import.zip
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'Import Lehoteka application, decks, artwork and tests'
-          git push origin HEAD:master
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.23.1'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/lehoteka/browser
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency: github-pages
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
